@@ -1,0 +1,27 @@
+# Core
+numpy
+Pillow
+
+# PyTorch / TrOCR
+torch
+torchvision
+torchaudio
+transformers
+sentencepiece
+
+# PaddleOCR
+paddlepaddle
+paddleocr
+
+# Image processing
+opencv-python
+scikit-image
+
+# OCR / text comparison
+rapidfuzz
+
+# Data / records
+pandas
+
+# Progress / utilities
+tqdm
