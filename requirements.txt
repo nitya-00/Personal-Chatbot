@@ -23,5 +23,8 @@ rapidfuzz
 # Data / records
 pandas
 
+# Local text embeddings
+sentence-transformers
+
 # Progress / utilities
 tqdm
