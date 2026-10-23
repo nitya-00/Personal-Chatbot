@@ -27,6 +27,15 @@ src/
 requirements.txt
 ```
 
+The application package is being built in verified stages:
+
+```text
+src/journal_chat/             # Local-only application notebooks
+tests/                        # Synthetic-data test notebooks only
+.env.example                  # Local configuration template
+pyproject.toml                # Package and Python-version metadata
+```
+
 ## Local setup
 
 ```bash
@@ -34,6 +43,12 @@ python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 ```
+
+Run the notebook cells in order. The configuration checks are in
+`tests/test_config.ipynb` and use synthetic settings only.
+
+Copy `.env.example` to `.env` only when configuration is needed. Ollama is
+disabled by default and the configuration rejects non-loopback endpoints.
 
 The notebooks also rely on `ffprobe` (from FFmpeg) for media metadata. Run them in Jupyter after placing your own source material under `data/raw/`.
 

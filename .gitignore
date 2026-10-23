@@ -8,6 +8,9 @@ PROJECT_STATUS.md
 data/raw/
 data/processed/
 data/index/
+data/logs/
+data/conversations/
+*.log
 
 # Any local datasets accidentally created elsewhere
 *.mov
@@ -78,6 +81,8 @@ env/
 
 .pytest_cache/
 .mypy_cache/
+.coverage
+htmlcov/
 
 # =========================================================
 # Jupyter
