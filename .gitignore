@@ -90,6 +90,10 @@ htmlcov/
 
 .ipynb_checkpoints/
 
+# Local OCR inputs, crops, manifests, and transcripts
+src/handwritten_ocr/input/
+src/handwritten_ocr/output/
+
 # =========================================================
 # IDE
 # =========================================================
