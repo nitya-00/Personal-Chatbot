@@ -14,17 +14,18 @@ This is a privacy-oriented, local-data foundation for a personal chatbot. The im
 | Audio ingestion | Implemented and run | `audio.ipynb` writes duration, codec, sample rate, and channels to JSON. | No transcript; 4 of 514 current records have metadata exceptions. |
 | WhatsApp text ingestion | Implemented and run | `text.ipynb` parses timestamped messages, preserves multiline content, and writes per-chat and combined JSON. | Supports one export format and keeps non-ISO timestamps. |
 | Handwritten material | Partially implemented | Image inventory, filename capture-time extraction, sample pending-OCR record, and Tesseract experiments exist. | No batch record writer, accuracy evaluation, or reliable OCR pipeline. |
-| TrOCR | Started | `test_trocr.ipynb` runs one image through `microsoft/trocr-base-handwritten`, using Apple MPS if available. | Not evaluated or integrated with records. |
-| Text embeddings | Partially implemented | Opt-in notebook uses SentenceTransformer and writes index metadata/manifest. | The current index has no `vectors.npy`; it cannot be queried. |
+| TrOCR | Prototype | `line_segmentation.ipynb` creates line crops; `test_trocr.ipynb` reads their manifest and applies `microsoft/trocr-base-handwritten` line by line, using Apple MPS if available. | Crops and recognition require human review; the workflow is not integrated with handwritten records. |
+| Ollama OCR review | Prototype | An optional cell sends raw OCR lines to a local Ollama server and saves separate suggestions. | Disabled by default; suggestions may be wrong and require human review. |
+| Text embeddings | Partially implemented | Opt-in notebook uses SentenceTransformer and writes index metadata/manifest. | An earlier review found no `vectors.npy`; current index completeness has not been checked. |
 | Lexical retrieval | Prototype | `retriever.ipynb` ranks in-memory records by exact query-token coverage. | Not an importable module and unrelated to the vector artifacts. |
 | Retrieval evaluation | Prototype | Rule-based relevance, coverage, diversity, duplicate, recency, and conflict checks with synthetic cases. | Not run against real records or integrated. |
 | Corrective controller | Prototype module | `src/crag/controller.py` accepts injected retriever/evaluator callables, retries once, then accepts or abstains. | Does not load data, search vectors, generate answers, or expose an API. |
 | Local configuration/logging | Prototype | Settings reject non-loopback Ollama hosts; safe logging whitelists metadata fields. | Logic is duplicated in notebooks rather than packaged code. |
 | Testing and packaging | Incomplete | Notebook assertions use synthetic data; `controller.py` compiles. | No normal test runner, lockfile, CI, or package modules. |
 
-## Local artifact snapshot
+## Earlier local artifact snapshot
 
-`data/` is intentionally ignored by Git because it contains private material. The following are counts and structural facts only; no private message content is included here.
+`data/` is intentionally ignored by Git because it contains private material. These counts were recorded during an earlier review and have not been rechecked; they may no longer describe the current files.
 
 | Artifact | Verified contents | Notes |
 | --- | --- | --- |
@@ -51,7 +52,9 @@ src/
 ├── embeddings/text_embeddings.ipynb    # Optional embedding build
 ├── crag/                               # Retrieval/evaluation/controller prototypes
 ├── journal_chat/                       # Local-only config and logging prototypes
-└── handwritten_ocr/scripts/test_trocr.ipynb
+└── handwritten_ocr/scripts/
+    ├── line_segmentation.ipynb         # Create and review page line crops
+    └── test_trocr.ipynb                # Line-wise TrOCR and optional Ollama review
 
 tests/test_config.ipynb                 # Synthetic configuration assertions
 ```
@@ -94,6 +97,8 @@ Open the repository root in Jupyter and run cells in order. Before reusing inges
 3. Run relevant ingestion notebooks to write local JSON under `data/processed/`.
 4. Evaluate handwriting OCR against known pages before treating text as evidence.
 5. For embeddings, set `JOURNAL_CHAT_BUILD_EMBEDDINGS=true`, run `src/embeddings/text_embeddings.ipynb`, and confirm that both `vectors.npy` and `metadata.jsonl` exist.
+
+For the handwriting prototype, first run `src/handwritten_ocr/scripts/line_segmentation.ipynb` and inspect every crop; its page-specific heuristics can clip or merge writing. It refuses to use a non-empty crop output directory, so choose a new output directory for a new run. Then run `test_trocr.ipynb` to read the manifest and generate raw line text. TrOCR loads cached model files only and fails if they are unavailable. The optional Ollama cell is disabled by default; configure `JOURNAL_CHAT_OLLAMA_MODEL` with an installed local model and explicitly enable the cell to save review suggestions separately. Both OCR and Ollama suggestions need human review. Displayed notebook outputs can contain private material; do not share them.
 
 ## Retrieval prototype behavior
 
