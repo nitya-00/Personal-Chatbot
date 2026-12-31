@@ -98,7 +98,23 @@ Open the repository root in Jupyter and run cells in order. Before reusing inges
 4. Evaluate handwriting OCR against known pages before treating text as evidence.
 5. For embeddings, set `JOURNAL_CHAT_BUILD_EMBEDDINGS=true`, run `src/embeddings/text_embeddings.ipynb`, and confirm that both `vectors.npy` and `metadata.jsonl` exist.
 
-For the handwriting prototype, first run `src/handwritten_ocr/scripts/line_segmentation.ipynb` and inspect every crop; its page-specific heuristics can clip or merge writing. It refuses to use a non-empty crop output directory, so choose a new output directory for a new run. Then run `test_trocr.ipynb` to read the manifest and generate raw line text. TrOCR loads cached model files only and fails if they are unavailable. The optional Ollama cell is disabled by default; configure `JOURNAL_CHAT_OLLAMA_MODEL` with an installed local model and explicitly enable the cell to save review suggestions separately. Both OCR and Ollama suggestions need human review. Displayed notebook outputs can contain private material; do not share them.
+For the handwriting prototype, first run `src/handwritten_ocr/scripts/line_segmentation.ipynb` and inspect every primary crop alongside its saved context crop. Its page-specific ink heuristics can miss or clip writing; each line remains marked for review. It refuses to use a non-empty crop output directory, so choose a new output directory for a new run. Then run `test_trocr.ipynb` to read the manifest and generate raw line text. TrOCR loads cached model files only and fails if they are unavailable. Generation uses a configurable `MAX_NEW_TOKENS` and records model-loading warnings with the result. The experimental `synthetic_threshold` preprocessing mode improved one printed synthetic fixture but can erase faint handwriting; it is disabled by default and must be inspected if enabled. The optional Ollama cell is disabled by default; configure `JOURNAL_CHAT_OLLAMA_MODEL` with an installed local model and explicitly enable the cell to save review suggestions separately. Both OCR and Ollama suggestions need human review. Displayed notebook outputs can contain private material; do not share them.
+
+To run the handwriting segmentation and preprocessing checks on generated synthetic images without loading a model or personal inputs, use the existing Python environment with `numpy`, `opencv-python`, `Pillow`, and `jq` available:
+
+```bash
+python -m unittest discover -s tests -p test_handwritten_synthetic.py -v
+```
+
+These tests include a lighter-ink fallback, but do not establish that the thresholds detect all faint handwriting or that TrOCR transcribes it correctly.
+
+The segmentation experiment removes detected long horizontal rules only from its ink-detection mask; saved crops retain original pixels. It adapts the ruling-spacing limits to image height, keeps nearby detached marks where possible, and records skipped band coordinates for inspection. These are still page-layout heuristics: sparse or light writing, skew, crowded lines, and text outside the body crop can be missed or split. Compare every primary crop with its context and the source page.
+
+The cached TrOCR checkpoint reports missing `encoder.pooler.dense.weight` and `.bias` parameters. For the tested local ViT encoder and installed Transformers inference path, the decoder uses the sequence output rather than the separate pooler output. A synthetic offline experiment changed the pooler parameters and observed identical decoder logits and generated token IDs; this finding does not automatically apply to other models or library versions. Other missing or unexpected keys still require investigation. To repeat this optional test, provide a local model directory without downloading anything:
+
+```bash
+JOURNAL_CHAT_TEST_MODEL_DIR=/path/to/local/model python -m unittest discover -s tests -p test_trocr_pooler_synthetic.py -v
+```
 
 ## Retrieval prototype behavior
 
