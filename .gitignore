@@ -94,6 +94,9 @@ htmlcov/
 src/handwritten_ocr/input/
 src/handwritten_ocr/output/
 
+# Private OCR evaluation: contains diary crops and raw transcriptions
+docs/private_ocr_evaluation/
+
 # =========================================================
 # IDE
 # =========================================================

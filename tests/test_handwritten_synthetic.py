@@ -97,6 +97,17 @@ class SyntheticNotebookTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.prepare(source, "unknown")
 
+    def test_whitespace_trim_preserves_original_ink_pixels(self):
+        source = Image.new("RGB", (500, 80), (240, 238, 235))
+        draw = ImageDraw.Draw(source)
+        draw.rectangle((210, 20, 230, 60), fill=(40, 35, 30))
+        trimmed = self.prepare(source, "whitespace_trim")
+        self.assertLess(trimmed.width, source.width)
+        self.assertEqual(trimmed.height, source.height)
+        pixels = np.asarray(trimmed)
+        self.assertTrue(np.any(np.all(pixels == (40, 35, 30), axis=2)))
+        self.assertTrue(np.any(np.all(pixels == (240, 238, 235), axis=2)))
+
     def test_faint_synthetic_ink_is_preserved_for_review(self):
         with tempfile.TemporaryDirectory(prefix="trocr-faint-") as temp:
             root = Path(temp)
@@ -169,6 +180,50 @@ class SyntheticNotebookTests(unittest.TestCase):
             box = lines[0]["bbox"]
             self.assertLessEqual(box["top"], 565)
             self.assertGreater(box["top"] + box["height"], 658)
+
+    def test_skewed_ruled_page_with_shadow_does_not_merge_lines(self):
+        with tempfile.TemporaryDirectory(prefix="trocr-skew-") as temp:
+            root = Path(temp)
+            pixels = np.full((4624, 3472, 3), 245, dtype=np.uint8)
+            pixels[:, 1800:3100] = 150
+            page = Image.fromarray(pixels)
+            draw = ImageDraw.Draw(page)
+            font = ImageFont.load_default(size=72)
+            text = ["A synthetic first line.", "Another synthetic line.", "A third synthetic line."]
+            for i in range(14):
+                y = 650 + i * 144
+                draw.line((320, y + 15, 3040, y - 15), fill=(95, 95, 95), width=3)
+                if i < len(text):
+                    draw.text((450, y - 80), text[i], font=font, fill="black")
+            path = root / "skewed.png"
+            page.save(path)
+            lines = self.segment(path, root / "crops")
+            self.assertEqual(len(lines), len(text))
+            self.assertTrue(all(line["bbox"]["height"] < 250 for line in lines))
+            self.assertTrue(all(a["bbox"]["top"] + a["bbox"]["height"] <= b["bbox"]["top"] for a, b in zip(lines, lines[1:])))
+
+    def test_sideways_page_can_be_oriented_before_segmentation(self):
+        with tempfile.TemporaryDirectory(prefix="trocr-rotate-") as temp:
+            root = Path(temp)
+            page = Image.new("RGB", (1736, 2312), "white")
+            draw = ImageDraw.Draw(page)
+            font = ImageFont.load_default(size=36)
+            for i in range(8):
+                y = 325 + i * 66
+                draw.line((160, y, 1520, y), fill=(120, 120, 120), width=2)
+                if i < 2:
+                    draw.text((210, y - 39), ["First sample line.", "Second sample line."][i], font=font, fill="black")
+            original = root / "upright.png"
+            sideways = root / "sideways.png"
+            page.save(original)
+            page.rotate(-90, expand=True).save(sideways)
+            upright_lines = self.segment(original, root / "upright_crops")
+            sideways_lines = self.segment(sideways, root / "rotated_crops", rotation_degrees=90)
+            self.assertEqual([line["bbox"] for line in sideways_lines], [line["bbox"] for line in upright_lines])
+            manifest = json.loads((root / "rotated_crops" / "line_manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["rotation_degrees"], 90)
+            with self.assertRaises(ValueError):
+                self.segment(sideways, root / "invalid", rotation_degrees=45)
 
 
 if __name__ == "__main__":
